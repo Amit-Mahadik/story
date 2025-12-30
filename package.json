@@ -1,0 +1,13 @@
+{
+  "name": "printops",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "npm run -w apps/api dev",
+    "dev:web": "npm run -w apps/web dev",
+    "lint": "npm run -w apps/api lint && npm run -w apps/web lint",
+    "prisma:migrate": "npm run -w apps/api prisma:migrate",
+    "prisma:generate": "npm run -w apps/api prisma:generate",
+    "seed": "npm run -w apps/api seed"
+  }
+}

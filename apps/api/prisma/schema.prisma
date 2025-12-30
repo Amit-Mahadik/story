@@ -1,0 +1,220 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ApprovalStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  password  String
+  roles     UserRole[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  id   String @id @default(uuid())
+  key  String @unique
+  name String
+  roles RolePermission[]
+}
+
+model UserRole {
+  id     String @id @default(uuid())
+  user   User   @relation(fields: [userId], references: [id])
+  userId String
+  role   Role   @relation(fields: [roleId], references: [id])
+  roleId String
+
+  @@unique([userId, roleId], name: "userId_roleId")
+}
+
+model RolePermission {
+  id           String     @id @default(uuid())
+  role         Role       @relation(fields: [roleId], references: [id])
+  roleId       String
+  permission   Permission @relation(fields: [permissionId], references: [id])
+  permissionId String
+
+  @@unique([roleId, permissionId], name: "roleId_permissionId")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String
+  action    String
+  entity    String
+  entityId  String
+  payload   Json
+  createdAt DateTime @default(now())
+}
+
+model WorkflowTransition {
+  id        String   @id @default(uuid())
+  entity    String
+  entityId  String
+  from      ApprovalStatus
+  to        ApprovalStatus
+  actorId   String
+  createdAt DateTime @default(now())
+}
+
+model ApprovalPolicy {
+  id        String   @id @default(uuid())
+  name      String
+  entity    String
+  thresholds Json
+  createdAt DateTime @default(now())
+}
+
+model ApprovalTask {
+  id        String   @id @default(uuid())
+  entity    String
+  entityId  String
+  status    ApprovalStatus
+  policyId  String
+  assigneeRole String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Customer {
+  id        String   @id @default(uuid())
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  enquiries Enquiry[]
+}
+
+model Supplier {
+  id        String   @id @default(uuid())
+  name      String
+  email     String?
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Material {
+  id        String   @id @default(uuid())
+  name      String
+  unit      String
+  rate      Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Process {
+  id        String   @id @default(uuid())
+  name      String
+  rate      Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Machine {
+  id        String   @id @default(uuid())
+  name      String
+  capability String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Enquiry {
+  id        String   @id @default(uuid())
+  number    String   @unique
+  customer  Customer @relation(fields: [customerId], references: [id])
+  customerId String
+  status    ApprovalStatus @default(DRAFT)
+  items     EnquiryItem[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model EnquiryItem {
+  id        String   @id @default(uuid())
+  enquiry   Enquiry  @relation(fields: [enquiryId], references: [id])
+  enquiryId String
+  name      String
+  variants  EnquiryVariant[]
+}
+
+model EnquiryVariant {
+  id        String   @id @default(uuid())
+  item      EnquiryItem @relation(fields: [itemId], references: [id])
+  itemId    String
+  quantity  Int
+  specs     Json
+}
+
+model Estimate {
+  id        String   @id @default(uuid())
+  number    String   @unique
+  enquiry   Enquiry  @relation(fields: [enquiryId], references: [id])
+  enquiryId String
+  status    ApprovalStatus @default(DRAFT)
+  totalCost Float   @default(0)
+  revision  Int     @default(1)
+  overrides Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CostingProfile {
+  id        String @id @default(uuid())
+  name      String
+  version   Int
+  status    String
+  rules     CostingProfileRule[]
+  createdAt DateTime @default(now())
+}
+
+model CostingProfileRule {
+  id         String @id @default(uuid())
+  profile    CostingProfile @relation(fields: [profileId], references: [id])
+  profileId  String
+  ruleKey    String
+  ruleJson   Json
+}
+
+model Note {
+  id        String @id @default(uuid())
+  entity    String
+  entityId  String
+  content   String
+  createdBy String
+  createdAt DateTime @default(now())
+}
+
+model EstimateRevision {
+  id         String @id @default(uuid())
+  estimate   Estimate @relation(fields: [estimateId], references: [id])
+  estimateId String
+  version    Int
+  data       Json
+  selected   Boolean @default(false)
+  createdAt  DateTime @default(now())
+}
